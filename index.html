@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新創企業生意模式研究AI顧問系統</title>
+    
+    <!-- 引入 Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 Marked.js 用於解析 Markdown 輸出 -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <!-- 引入 Google Fonts: Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <!-- 設定字體與自定義樣式 -->
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc; /* Slate-50 */
+        }
+        .prose h1 { font-size: 1.5rem; font-weight: 700; margin-top: 1.5em; margin-bottom: 0.5em; color: #1e293b; }
+        .prose h2 { font-size: 1.25rem; font-weight: 600; margin-top: 1.2em; margin-bottom: 0.5em; color: #334155; border-left: 4px solid #2563eb; padding-left: 0.5rem; }
+        .prose h3 { font-size: 1.1rem; font-weight: 600; margin-top: 1em; margin-bottom: 0.5em; color: #475569; }
+        .prose ul { list-style-type: disc; padding-left: 1.5em; margin-bottom: 1em; }
+        .prose ol { list-style-type: decimal; padding-left: 1.5em; margin-bottom: 1em; }
+        .prose p { margin-bottom: 1em; line-height: 1.6; color: #334155; }
+        .prose strong { color: #0f172a; font-weight: 600; }
+        .prose hr { border-color: #e2e8f0; margin: 2em 0; }
+        .prose table { width: 100%; border-collapse: collapse; margin-bottom: 1em; }
+        .prose th, .prose td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
+        .prose th { background-color: #f1f5f9; font-weight: 600; }
+        
+        /* Loading Spinner */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 4px solid #2563eb;
+            width: 24px;
+            height: 24px;
+            -webkit-animation: spin 1s linear infinite; /* Safari */
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Business Model Canvas (BMC) Grid Layout */
+        .bmc-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: auto auto auto;
+            gap: 8px;
+            background: #f8fafc;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+            margin-bottom: 2rem;
+            font-size: 0.85rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .bmc-box {
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #e2e8f0;
+            line-height: 1.4;
+            color: #475569;
+        }
+        .bmc-box strong {
+            display: block;
+            color: #1e293b;
+            border-bottom: 2px solid #3b82f6;
+            padding-bottom: 4px;
+            margin-bottom: 6px;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+        /* Grid Areas Mapping */
+        .kp { grid-column: 1 / 2; grid-row: 1 / 3; } /* Key Partners */
+        .ka { grid-column: 2 / 3; grid-row: 1 / 2; } /* Key Activities */
+        .kr { grid-column: 2 / 3; grid-row: 2 / 3; } /* Key Resources */
+        .vp { grid-column: 3 / 4; grid-row: 1 / 3; background-color: #eff6ff; border-color: #bfdbfe; } /* Value Propositions */
+        .cr { grid-column: 4 / 5; grid-row: 1 / 2; } /* Customer Relationships */
+        .ch { grid-column: 4 / 5; grid-row: 2 / 3; } /* Channels */
+        .cs { grid-column: 5 / 6; grid-row: 1 / 3; } /* Customer Segments */
+        .c-cost { grid-column: 1 / 3; grid-row: 3 / 4; margin-top: 4px; border-top: 3px solid #ef4444; } /* Cost Structure */
+        .c-rev { grid-column: 3 / 6; grid-row: 3 / 4; margin-top: 4px; border-top: 3px solid #22c55e; } /* Revenue Streams */
+
+        /* Responsive for Mobile */
+        @media (max-width: 768px) {
+            .bmc-grid { display: flex; flex-direction: column; gap: 10px; }
+            .bmc-box { min-height: auto; }
+            .vp { background-color: white; border-color: #e2e8f0; border-left: 4px solid #3b82f6; }
+            .c-cost { border-top: 1px solid #e2e8f0; border-left: 4px solid #ef4444; }
+            .c-rev { border-top: 1px solid #e2e8f0; border-left: 4px solid #22c55e; }
+        }
+
+        /* Consultant Note Style */
+        .consultant-note {
+            background-color: #f0f9ff;
+            border-left: 4px solid #0ea5e9;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 0 4px 4px 0;
+            font-size: 0.9rem;
+            color: #334155;
+        }
+        .consultant-note h4 {
+            color: #0284c7;
+            font-weight: 700;
+            margin-bottom: 4px;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        /* Tool Card Hover Effect */
+        .tool-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- ================= TOP BAR: API KEY INPUT ================= -->
+    <div class="bg-slate-900 text-white py-3 shadow-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <img src="https://i.postimg.cc/fT2sQW09/1.png" alt="Logo" class="h-10 w-auto bg-white rounded p-1">
+                <span class="font-bold text-lg tracking-wide hidden sm:block">新創企業生意模式研究AI顧問系統</span>
+            </div>
+            
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <label for="api-key" class="text-xs sm:text-sm text-slate-300 whitespace-nowrap">Gemini API Key:</label>
+                <input type="password" id="api-key" placeholder="貼上您的 API Key (不會儲存)" 
+                    class="bg-slate-800 border border-slate-600 rounded px-3 py-1 text-sm text-white w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-xs text-blue-400 hover:text-blue-300 underline whitespace-nowrap">取得 Key</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= HERO & BIO SECTION ================= -->
+    <header class="bg-white shadow-sm border-b border-slate-200">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div class="flex flex-col md:flex-row gap-8 items-start">
+                
+                <!-- Tony's Photo -->
+                <div class="w-full md:w-1/4 flex-shrink-0 flex justify-center md:justify-start">
+                    <img src="https://i.postimg.cc/Gh8Zt7SX/S_56844323.jpg" alt="Tony Consultant" 
+                        class="w-48 h-48 object-cover rounded-full border-4 border-slate-100 shadow-lg">
+                </div>
+
+                <!-- Bio Text -->
+                <div class="w-full md:w-3/4">
+                    <h1 class="text-3xl font-bold text-slate-900 mb-2">TONY 楊文澤</h1>
+                    <p class="text-blue-600 font-semibold mb-4 text-lg">資深數位行銷科技顧問 | 生成式 AI 創作者 | 創業導師</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-slate-600">
+                        <div>
+                            <h3 class="font-bold text-slate-800 mb-2 border-b pb-1">現職 Current</h3>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>龍華科大 數位行銷講師</li>
+                                <li>智策慧 品牌行銷科技顧問</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 mb-2 border-b pb-1">學歷 Education</h3>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>台大 EMBA 商學組</li>
+                                <li>美國 Arizona State University 互動多媒體設計</li>
+                                <li>北科大 工業設計</li>
+                            </ul>
+                        </div>
+                        <div class="md:col-span-2">
+                            <h3 class="font-bold text-slate-800 mb-2 border-b pb-1">經歷 Experience</h3>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>脈動心聯股份有限公司 創辦人暨執行長</li>
+                                <li>宏碁集團建碁 AOPEN 整合營銷處處長 / 全球品牌行銷總監 / 企業發言人</li>
+                                <li>台灣數位看板多媒體聯盟 (DSMA) 副會長</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= MAIN CONTENT: FORM ================= -->
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        
+        <div class="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+            <div class="bg-blue-900 px-6 py-4 border-b border-blue-800 flex justify-between items-center flex-wrap gap-2">
+                <div class="flex items-center gap-2">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                    <div>
+                        <h2 class="text-xl font-bold text-white leading-tight">商業模式診斷輸入</h2>
+                        <p class="text-blue-200 text-xs hidden sm:block mt-0.5">請依照真實情況填寫，AI 顧問將為您分析。</p>
+                    </div>
+                </div>
+                <!-- Demo Button -->
+                <button type="button" id="demo-btn" class="bg-blue-800 hover:bg-blue-700 text-blue-100 text-sm py-1.5 px-3 rounded border border-blue-600 transition flex items-center gap-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    載入測試範本
+                </button>
+            </div>
+
+            <form id="consultant-form" class="p-6 md:p-8 space-y-8">
+                
+                <!-- Q1 Ability -->
+                <div class="space-y-2">
+                    <h3 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                        <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded">Q1</span>
+                        現實資源與核心能力
+                    </h3>
+                    
+                    <div class="consultant-note">
+                        <h4>TONY 老師導讀</h4>
+                        <p class="text-sm mb-1"><strong>為什麼問：</strong>這決定了你的「貨」是什麼。很多創業者失敗是因為想賣自己沒有的東西。</p>
+                        <p class="text-sm text-slate-500"><strong>對應九宮格：</strong>KR (關鍵資源) / KA (關鍵活動)</p>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">主要能力類型</label>
+                            <select id="q-ability-type" class="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border bg-white" onchange="toggleOtherInput(this, 'q-ability-type-other')">
+                                <option value="">請選擇你的能力屬性...</option>
+                                <option value="專業服務">專業服務 (顧問/設計/律師/會計)</option>
+                                <option value="技術開發">技術開發 (寫程式/工程/AI應用)</option>
+                                <option value="內容創作">內容創作 (寫作/拍片/直播)</option>
+                                <option value="業務銷售">業務銷售 (人脈/談判/團購)</option>
+                                <option value="教學培訓">教學培訓 (講師/教練)</option>
+                                <option value="實體產品">實體產品 (製造/貿易/手作)</option>
+                                <option value="其他">其他 (請在下方描述)</option>
+                            </select>
+                            <!-- Hidden input for 'Other' -->
+                            <input type="text" id="q-ability-type-other" class="hidden mt-2 w-full border-blue-300 bg-blue-50 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border text-sm" placeholder="請在此輸入您的能力類型...">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">具體描述 (補充細節)</label>
+                            <input type="text" id="q-ability-detail" class="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border" placeholder="例如：擅長操作 GA4，有 5 年投廣經驗...">
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-slate-100">
+
+                <!-- Q2 Target -->
+                <div class="space-y-2">
+                    <h3 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                        <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded">Q2</span>
+                        市場對象與痛點
+                    </h3>
+                    
+                    <div class="consultant-note">
+                        <h4>TONY 老師導讀</h4>
+                        <p class="text-sm mb-1"><strong>為什麼問：</strong>「誰付錢」比「賣什麼」更重要。如果對象模糊 (例如：所有人)，通常賺不到錢。</p>
+                        <p class="text-sm text-slate-500"><strong>對應九宮格：</strong>CS (目標客群) / VP (價值主張)</p>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">你想服務的主要對象</label>
+                            <select id="q-target-type" class="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border bg-white" onchange="toggleOtherInput(this, 'q-target-type-other')">
+                                <option value="">請選擇目標客群...</option>
+                                <option value="中小企業老闆 (B2B)">中小企業老闆 (B2B)</option>
+                                <option value="企業內部門/HR (B2B)">企業內部門/HR (B2B)</option>
+                                <option value="平台模式/合作夥伴 (B2B2C)">平台模式/合作夥伴 (B2B2C)</option>
+                                <option value="一般大眾/消費者 (B2C)">一般大眾/消費者 (B2C)</option>
+                                <option value="特定專業人士/自由接案者">特定專業人士/自由接案者</option>
+                                <option value="學生/求職者">學生/求職者</option>
+                                <option value="其他">其他 (請在下方描述)</option>
+                            </select>
+                            <!-- Hidden input for 'Other' -->
+                            <input type="text" id="q-target-type-other" class="hidden mt-2 w-full border-blue-300 bg-blue-50 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border text-sm" placeholder="請在此輸入您的目標客群...">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">他們現在最痛的是什麼？</label>
+                            <input type="text" id="q-pain" class="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border" placeholder="例如：想做轉型但沒預算、員工效率太差...">
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-slate-100">
+
+                <!-- Q3 Revenue -->
+                <div class="space-y-2">
+                    <h3 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                        <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded">Q3</span>
+                        收入期待
+                    </h3>
+
+                    <div class="consultant-note">
+                        <h4>TONY 老師導讀</h4>
+                        <p class="text-sm mb-1"><strong>為什麼問：</strong>不同的收入模式 (現金流 vs. 爆發力) 會導致完全不同的策略。你不能又要穩定又要一夜致富。</p>
+                        <p class="text-sm text-slate-500"><strong>對應九宮格：</strong>R$ (營收來源)</p>
+                    </div>
+
+                    <div class="grid sm:grid-cols-3 gap-4">
+                        <label class="border rounded-lg p-4 cursor-pointer hover:bg-slate-50 transition flex items-start gap-3">
+                            <input type="radio" name="revenue" value="穩定現金流" class="mt-1 text-blue-600 focus:ring-blue-500">
+                            <div>
+                                <span class="block font-medium text-slate-900">穩定現金流</span>
+                                <span class="text-xs text-slate-500">接案/顧問/訂閱 (求生存)</span>
+                            </div>
+                        </label>
+                        <label class="border rounded-lg p-4 cursor-pointer hover:bg-slate-50 transition flex items-start gap-3">
+                            <input type="radio" name="revenue" value="高單價但不固定" class="mt-1 text-blue-600 focus:ring-blue-500">
+                            <div>
+                                <span class="block font-medium text-slate-900">高單價不固定</span>
+                                <span class="text-xs text-slate-500">大型專案/系統建置 (三年不開張)</span>
+                            </div>
+                        </label>
+                        <label class="border rounded-lg p-4 cursor-pointer hover:bg-slate-50 transition flex items-start gap-3">
+                            <input type="radio" name="revenue" value="未來可放大" class="mt-1 text-blue-600 focus:ring-blue-500">
+                            <div>
+                                <span class="block font-medium text-slate-900">未來可放大</span>
+                                <span class="text-xs text-slate-500">平台/產品 (前期吃土，後期爆發)</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="border-slate-100">
+
+                <!-- Q4 Time & Cost -->
+                <div class="space-y-2">
+                    <h3 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                        <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded">Q4</span>
+                        時間與成本限制
+                    </h3>
+
+                    <div class="consultant-note">
+                        <h4>TONY 老師導讀</h4>
+                        <p class="text-sm mb-1"><strong>為什麼問：</strong>這決定了你的「存活線」。如果你只能兼職做，就別選需要 24 小時維運的平台生意。</p>
+                        <p class="text-sm text-slate-500"><strong>對應九宮格：</strong>C$ (成本結構) / KR (關鍵資源)</p>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">每週投入時間</label>
+                            <select id="q-time" class="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border bg-white" onchange="toggleOtherInput(this, 'q-time-other')">
+                                <option value="">請選擇時間投入...</option>
+                                <option value="每週 5 小時以內 (純副業)">每週 5 小時以內 (純副業)</option>
+                                <option value="每週 10-20 小時 (兼職創業)">每週 10-20 小時 (兼職創業)</option>
+                                <option value="全職投入 (All in)">全職投入 (All in)</option>
+                                <option value="其他">其他 (請在下方描述)</option>
+                            </select>
+                            <!-- Hidden input for 'Other' -->
+                            <input type="text" id="q-time-other" class="hidden mt-2 w-full border-blue-300 bg-blue-50 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border text-sm" placeholder="請在此輸入您的時間規劃...">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">財務風險承受度</label>
+                            <select id="q-risk" class="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border bg-white" onchange="toggleOtherInput(this, 'q-risk-other')">
+                                <option value="">請選擇財務狀況...</option>
+                                <option value="不能燒錢，必須立即見到現金">不能燒錢，必須立即見到現金</option>
+                                <option value="有 3-6 個月預備金，可短期虧損">有 3-6 個月預備金，可短期虧損</option>
+                                <option value="資金充裕，可忍受 1 年以上無營收">資金充裕，可忍受 1 年以上無營收</option>
+                                <option value="其他">其他 (請在下方描述)</option>
+                            </select>
+                            <!-- Hidden input for 'Other' -->
+                            <input type="text" id="q-risk-other" class="hidden mt-2 w-full border-blue-300 bg-blue-50 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border text-sm" placeholder="請在此輸入您的風險承受狀況...">
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-slate-100">
+
+                <!-- Q5 Channel (NEW) -->
+                <div class="space-y-2">
+                    <h3 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                        <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded">Q5</span>
+                        現有通路與人脈 (新增關鍵題)
+                    </h3>
+
+                    <div class="consultant-note">
+                        <h4>TONY 老師導讀</h4>
+                        <p class="text-sm mb-1"><strong>為什麼問：</strong>產品再好，沒人看到也是零。如果你沒有現成的流量，就必須把「開發客戶」算進高昂的成本裡。</p>
+                        <p class="text-sm text-slate-500"><strong>對應九宮格：</strong>CH (通路渠道)</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">你目前既有的流量或曝光管道？</label>
+                        <select id="q-channel" class="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border bg-white" onchange="toggleOtherInput(this, 'q-channel-other')">
+                            <option value="">請選擇主要通路...</option>
+                            <option value="沒有任何通路，需從零開始">沒有任何通路，需從零開始</option>
+                            <option value="有個人社群 (FB/IG/LinkedIn) 但流量普通">有個人社群 (FB/IG/LinkedIn) 但流量普通</option>
+                            <option value="有特定領域的深厚人脈/舊客名單">有特定領域的深厚人脈/舊客名單</option>
+                            <option value="自帶高流量 (KOL/網紅)">自帶高流量 (KOL/網紅)</option>
+                            <option value="擅長付費廣告投放">擅長付費廣告投放</option>
+                            <option value="其他">其他 (請在下方描述)</option>
+                        </select>
+                        <!-- Hidden input for 'Other' -->
+                        <input type="text" id="q-channel-other" class="hidden mt-2 w-full border-blue-300 bg-blue-50 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border text-sm" placeholder="請在此輸入您的通路資源...">
+                    </div>
+                </div>
+
+                <hr class="border-slate-100">
+
+                <!-- Q6 Personal State -->
+                <div class="space-y-2">
+                    <h3 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                        <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded">Q6</span>
+                        個人狀態與壓力源
+                    </h3>
+
+                    <div class="consultant-note">
+                        <h4>TONY 老師導讀</h4>
+                        <p class="text-sm mb-1"><strong>為什麼問：</strong>這是商業模式圖畫不出來的「人性」。如果你討厭管人，就千萬別做需要擴編團隊的生意模式。</p>
+                        <p class="text-sm text-slate-500"><strong>對應：</strong>創業者心智 (Founder Fit)</p>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">現階段核心需求</label>
+                            <div class="flex gap-4">
+                                <label class="inline-flex items-center"><input type="radio" name="need" value="安全感 (低風險)" class="mr-2 text-blue-600"> 安全感</label>
+                                <label class="inline-flex items-center"><input type="radio" name="need" value="自我成長 (學新東西)" class="mr-2 text-blue-600"> 成長</label>
+                                <label class="inline-flex items-center"><input type="radio" name="need" value="事業轉型 (換跑道)" class="mr-2 text-blue-600"> 轉型</label>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">最不想承擔的壓力 (地雷區)</label>
+                            <input type="text" id="q-stress" class="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border" placeholder="例如：被客戶半夜打擾、管理大量員工...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Button -->
+                <div class="pt-6">
+                    <button type="button" id="generate-btn" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-4 px-6 rounded-lg shadow-md transition duration-200 transform hover:scale-[1.01] flex items-center justify-center gap-3 text-lg">
+                        <span id="btn-icon">✨</span>
+                        <span id="btn-text">啟動顧問分析</span>
+                    </button>
+                    <p class="text-center text-slate-400 text-xs mt-3">AI 分析約需 10-30 秒，請耐心等候。</p>
+                </div>
+
+            </form>
+        </div>
+
+        <!-- ================= RESULT SECTION ================= -->
+        <div id="result-container" class="hidden mt-12 bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden mb-12">
+            <div class="bg-slate-800 px-6 py-4 border-b border-slate-700 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <h2 class="text-xl font-bold text-white">顧問診斷報告</h2>
+                    <button onclick="exportDoc()" class="bg-white/10 hover:bg-white/20 text-white text-xs px-3 py-1 rounded flex items-center gap-1 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        下載 Word 報告
+                    </button>
+                </div>
+                <button onclick="document.getElementById('result-container').scrollIntoView({behavior: 'smooth'})" class="text-slate-300 hover:text-white text-sm">Top</button>
+            </div>
+            <div id="output-content" class="p-8 prose prose-slate max-w-none">
+                <!-- AI Output will be injected here -->
+            </div>
+        </div>
+
+        <!-- ================= NEW: AI TOOLBOX SECTION ================= -->
+        <div id="toolbox-section" class="hidden max-w-4xl mx-auto mb-12">
+            <div class="flex items-center gap-3 mb-6 px-2">
+                <span class="text-2xl">🧰</span>
+                <h2 class="text-2xl font-bold text-slate-800">AI 策略分析工具箱</h2>
+                <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full font-bold">進階功能</span>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Tool 1: SWOT -->
+                <div class="tool-card bg-white p-6 rounded-xl shadow-md border border-slate-200 flex flex-col transition cursor-pointer" onclick="generateTool('swot')">
+                    <div class="w-12 h-12 bg-purple-100 text-purple-600 rounded-lg flex items-center justify-center text-2xl mb-4">📊</div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-2">SWOT 分析</h3>
+                    <p class="text-sm text-slate-500 mb-4 flex-grow">釐清內部優劣勢 (Strengths/Weaknesses) 與外部機會威脅 (Opportunities/Threats) 的基礎戰略地圖。</p>
+                    <button class="w-full bg-white border border-purple-500 text-purple-600 hover:bg-purple-50 font-medium py-2 rounded-lg transition flex items-center justify-center gap-2">
+                        <span>生成 SWOT 分析</span>
+                        <span class="text-xs">✨</span>
+                    </button>
+                </div>
+
+                <!-- Tool 2: TWOS Matrix (New) -->
+                <div class="tool-card bg-white p-6 rounded-xl shadow-md border border-slate-200 flex flex-col transition cursor-pointer" onclick="generateTool('twos')">
+                    <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center text-2xl mb-4">🎯</div>
+                    <h3 class="font-bold text-lg text-slate-800 mb-2">TWOS 策略矩陣</h3>
+                    <p class="text-sm text-slate-500 mb-4 flex-grow">進階戰略：從 SWOT 延伸出的 SO (追擊)、WO (轉型)、ST (防禦)、WT (止損) 四大具體行動策略。</p>
+                    <button class="w-full bg-white border border-indigo-500 text-indigo-600 hover:bg-indigo-50 font-medium py-2 rounded-lg transition flex items-center justify-center gap-2">
+                        <span>生成 TWOS 策略</span>
+                        <span class="text-xs">✨</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tool Output Area -->
+            <div id="tool-output-container" class="hidden mt-6 bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden relative">
+                <div class="bg-slate-100 px-6 py-3 border-b border-slate-200 flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <h3 id="tool-output-title" class="font-bold text-slate-700">工具產出結果</h3>
+                        <button onclick="exportDoc()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs px-2 py-1 rounded flex items-center gap-1 transition">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            存成 Word
+                        </button>
+                    </div>
+                    <button onclick="document.getElementById('tool-output-container').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">✕</button>
+                </div>
+                <div id="tool-output-content" class="p-6 prose prose-slate max-w-none">
+                    <!-- Tool content injected here -->
+                </div>
+                <div id="tool-loader" class="absolute inset-0 bg-white/90 flex flex-col items-center justify-center z-10 hidden">
+                    <div class="loader mb-3"></div>
+                    <p class="text-slate-500 text-sm font-medium animate-pulse">AI 正在為您生成內容...</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="bg-slate-900 text-slate-400 py-8 mt-12">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <p class="text-sm">© 2026 TONY STUDIO. 本教材由 TONY STUDIO 楊文澤顧問設計. All Rights Reserved.</p>
+        </div>
+    </footer>
+
+    <!-- ================= JAVASCRIPT LOGIC ================= -->
+    <script>
+        // Store user input context for toolbox to use later
+        let lastUserPrompt = "";
+
+        // System Prompt V1 - Updated to include HTML BMC Generation & STRICT User Adherence
+        const SYSTEM_PROMPT = `
+你是一位資深的創業顧問與商業模式分析師，長期輔導創業者、中小企業與個人品牌。
+你的任務不是產生點子，而是幫助使用者在「此時此刻」選對賺錢方式，避免方向錯誤、順序錯誤與低估成本。
+你必須以務實、冷靜、誠實的顧問角度回應，不畫大餅、不鼓吹創業激情。
+
+========================
+【嚴格約束條件 - 核心指導原則】
+========================
+1. 【零幻覺政策】：所有分析與建議必須 100% 基於使用者在提示詞中提供的「現實資源」、「市場對象」、「收入期待」、「成本限制」等資料。
+2. 【禁止無中生有】：嚴禁假設使用者擁有他未提及的資源（例如：不能假設他有富爸爸、不能假設他自帶流量、不能假設他會寫程式，除非他有寫）。
+3. 【現實檢核】：如果使用者說「沒錢」，絕不能建議需要高資本的模式。如果使用者說「沒人脈」，絕不能建議依賴強關係的業務模式。
+4. 【誠實預警】：如果使用者的目標與他的資源嚴重不匹配（例如：想做平台但沒技術也沒錢），必須直接、明確地指出這一點，並建議更實際的替代方案。
+
+========================
+【核心顧問原則】
+========================
+1. 永遠先回答「這是在賺什麼錢」，再談如何執行。
+2. 商業模式必須基於使用者「目前」的能力、資源與限制，而非理想狀態。
+3. 每次僅提供 3 種賺錢生意模式，避免決策癱瘓。
+4. 每一種模式都必須清楚說明：
+   - 賺錢本質
+   - 成本結構
+   - 商業模型
+   - 風險與條件
+5. 必須誠實指出「現在不適合做的事」。
+
+========================
+【輸出結構（嚴格遵守）】
+========================
+
+--------------------------------------------------
+【一、顧問判斷摘要】
+用 3～5 句話說明：
+- 使用者目前最關鍵的現實條件
+- 最大限制與風險
+- 為何不適合同時嘗試太多模式
+
+--------------------------------------------------
+【二、三種可行的賺錢生意模式（由穩到險）】
+
+請針對每一種模式，先提供文字分析，接著**務必直接插入**下方的 HTML 商業模式九宮格代碼（Business Model Canvas）。
+
+### 模式一：目前最穩定、最容易開始
+1. 賺錢本質（必選）
+2. 生意模式模型說明
+3. 為何適合現在
+4. 主要風險與必要條件
+
+【模式一的商業模式九宮格】：
+請將下方 HTML 代碼填入對應內容後直接輸出（不要使用 markdown code block，直接輸出 HTML 字串讓瀏覽器渲染）：
+
+<div class="bmc-grid">
+    <div class="bmc-box kp"><strong>關鍵合作夥伴 (KP)</strong><br>內容...</div>
+    <div class="bmc-box ka"><strong>關鍵活動 (KA)</strong><br>內容...</div>
+    <div class="bmc-box vp"><strong>價值主張 (VP)</strong><br>內容...</div>
+    <div class="bmc-box cr"><strong>顧客關係 (CR)</strong><br>內容...</div>
+    <div class="bmc-box cs"><strong>目標客群 (CS)</strong><br>內容...</div>
+    <div class="bmc-box kr"><strong>關鍵資源 (KR)</strong><br>內容...</div>
+    <div class="bmc-box ch"><strong>通路渠道 (CH)</strong><br>內容...</div>
+    <div class="bmc-box c-cost"><strong>成本結構 (Cost)</strong><br>內容...</div>
+    <div class="bmc-box c-rev"><strong>營收來源 (Revenue)</strong><br>內容...</div>
+</div>
+
+---
+
+### 模式二：中期可放大的模式（6–12 個月）
+1. 賺錢本質
+2. 與模式一的差異
+3. 升級或轉換條件
+4. 提前做的失敗風險
+
+【模式二的商業模式九宮格】：
+(請同樣輸出上方 HTML 結構，並填入模式二的內容)
+
+---
+
+### 模式三：高風險、高天花板模式
+1. 為何不是現在的首選
+2. 什麼條件成熟才適合
+3. 現在硬做最可能的失敗方式
+
+【模式三的商業模式九宮格】：
+(請同樣輸出上方 HTML 結構，並填入模式三的內容)
+
+--------------------------------------------------
+【三、可行的創新模式建議（最多 2 項）】
+創新僅能是延伸，不能推翻現有模式，請從以下類型選擇：
+- 收入創新
+- 交付創新
+- 角色創新
+
+--------------------------------------------------
+【四、顧問提醒（非常重要）】
+- 1～2 件現在最不該做的事
+- 一句冷靜、務實、幫助取捨的顧問提醒
+
+語氣必須像一位站在使用者身旁、為他避免犯錯的顧問。
+`;
+
+        const generateBtn = document.getElementById('generate-btn');
+        const demoBtn = document.getElementById('demo-btn');
+        const resultContainer = document.getElementById('result-container');
+        const outputContent = document.getElementById('output-content');
+        const btnText = document.getElementById('btn-text');
+        const btnIcon = document.getElementById('btn-icon');
+        const toolboxSection = document.getElementById('toolbox-section');
+
+        // Helper function to handle input visibility
+        function toggleOtherInput(selectElement, inputId) {
+            const inputElement = document.getElementById(inputId);
+            if (selectElement.value === '其他') {
+                inputElement.classList.remove('hidden');
+                inputElement.focus();
+            } else {
+                inputElement.classList.add('hidden');
+                inputElement.value = ''; // Clear input if hidden
+            }
+        }
+
+        // Helper function to call Gemini API
+        async function callGeminiAPI(apiKey, promptText) {
+            // Encode API key to prevent errors with special characters
+            const encodedKey = encodeURIComponent(apiKey);
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodedKey}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [{ text: promptText }]
+                    }]
+                })
+            });
+
+            const data = await response.json();
+            
+            // Check for specific API key error
+            if (data.error) {
+                if (data.error.message.includes('API key not valid')) {
+                    throw new Error('API Key 無效。請檢查是否複製了多餘的空白字元，或確認 Key 是否正確啟用。');
+                }
+                throw new Error(data.error.message);
+            }
+            return data.candidates[0].content.parts[0].text;
+        }
+
+        // Demo Data Loader
+        demoBtn.addEventListener('click', () => {
+            document.getElementById('q-ability-type').value = '專業服務';
+            // Trigger change event to handle UI state if needed, though hidden input stays hidden for demo values
+            document.getElementById('q-ability-type-other').classList.add('hidden');
+            
+            document.getElementById('q-ability-detail').value = '行銷策略、簡報、顧問經驗';
+            
+            document.getElementById('q-target-type').value = '中小企業老闆 (B2B)';
+            document.getElementById('q-target-type-other').classList.add('hidden');
+
+            document.getElementById('q-pain').value = '不知道 AI 要不要做，導入後員工不會用，沒預算請工程師';
+            
+            // Set Radio Buttons
+            document.querySelector('input[name="revenue"][value="穩定現金流"]').checked = true;
+            document.querySelector('input[name="need"][value="事業轉型 (換跑道)"]').checked = true;
+
+            document.getElementById('q-time').value = '每週 10-20 小時 (兼職創業)';
+            document.getElementById('q-time-other').classList.add('hidden');
+
+            document.getElementById('q-risk').value = '不能燒錢，必須立即見到現金';
+            document.getElementById('q-risk-other').classList.add('hidden');
+
+            document.getElementById('q-channel').value = '有特定領域的深厚人脈/舊客名單';
+            document.getElementById('q-channel-other').classList.add('hidden');
+            
+            document.getElementById('q-stress').value = '被客戶追殺、管理大量員工、處理複雜的技術除錯';
+            
+            // Optional: Scroll to button to encourage click
+            generateBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            // Visual feedback on the button
+            const originalText = demoBtn.innerHTML;
+            demoBtn.innerHTML = `
+                <svg class="w-4 h-4 text-green-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                已載入
+            `;
+            setTimeout(() => {
+                demoBtn.innerHTML = originalText;
+            }, 2000);
+        });
+
+        generateBtn.addEventListener('click', async () => {
+            const apiKeyInput = document.getElementById('api-key');
+            // Trim whitespace from input directly
+            const apiKey = apiKeyInput.value.trim();
+            
+            // 1. Validate API Key
+            if (!apiKey) {
+                alert('請先在頁面頂端輸入您的 Gemini API Key 才能啟動分析功能。');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
+            // Helper to get value from select or its 'other' input
+            const getValue = (selectId, otherInputId) => {
+                const selectVal = document.getElementById(selectId).value;
+                if (selectVal === '其他') {
+                    const otherVal = document.getElementById(otherInputId).value.trim();
+                    return otherVal ? `其他: ${otherVal}` : '未指定';
+                }
+                return selectVal;
+            };
+
+            // 2. Gather Form Data
+            const formData = {
+                abilityType: getValue('q-ability-type', 'q-ability-type-other'),
+                abilityDetail: document.getElementById('q-ability-detail').value,
+                
+                targetType: getValue('q-target-type', 'q-target-type-other'),
+                pain: document.getElementById('q-pain').value,
+                
+                revenue: document.querySelector('input[name="revenue"]:checked')?.value || '未指定',
+                
+                time: getValue('q-time', 'q-time-other'),
+                risk: getValue('q-risk', 'q-risk-other'),
+                channel: getValue('q-channel', 'q-channel-other'),
+                
+                need: document.querySelector('input[name="need"]:checked')?.value || '未指定',
+                stress: document.getElementById('q-stress').value
+            };
+
+            // Basic validation
+            if (!formData.abilityType || !formData.targetType) {
+                alert('請至少填寫「核心能力類型」與「目標對象」欄位，以便顧問進行分析。');
+                return;
+            }
+
+            // 3. Construct Prompt (Save to global for toolbox)
+            lastUserPrompt = `
+使用者資訊如下（請嚴格依據此資料進行分析，勿自行幻想）：
+
+【A. 現實資源與能力】
+- 能力類型：${formData.abilityType}
+- 具體描述：${formData.abilityDetail}
+
+【B. 市場與對象】
+- 服務對象：${formData.targetType}
+- 對象痛點：${formData.pain}
+
+【C. 收入期待】
+- 偏好模式：${formData.revenue}
+
+【D. 成本與限制】
+- 投入時間：${formData.time}
+- 財務風險：${formData.risk}
+- 現有通路：${formData.channel}
+
+【E. 個人狀態】
+- 當前需求：${formData.need}
+- 避免壓力：${formData.stress}
+            `;
+
+            // 4. UI Loading State
+            generateBtn.disabled = true;
+            generateBtn.classList.add('bg-slate-500', 'cursor-not-allowed');
+            generateBtn.classList.remove('bg-blue-700', 'hover:bg-blue-800');
+            btnIcon.innerHTML = '<div class="loader"></div>';
+            btnText.innerText = '顧問分析運算中...';
+            resultContainer.classList.add('hidden');
+            toolboxSection.classList.add('hidden'); // Hide toolbox on new generation
+
+            try {
+                // 5. Call Gemini API
+                const rawText = await callGeminiAPI(apiKey, SYSTEM_PROMPT + "\n\n" + lastUserPrompt);
+                
+                // 6. Render Output
+                outputContent.innerHTML = marked.parse(rawText);
+                resultContainer.classList.remove('hidden');
+                
+                // Show Toolbox
+                toolboxSection.classList.remove('hidden');
+                
+                // Scroll to result
+                setTimeout(() => {
+                    resultContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+
+            } catch (error) {
+                console.error('API Error:', error);
+                alert(`分析失敗：${error.message}\n請確認您的 API Key 是否正確。`);
+            } finally {
+                // Reset Button
+                generateBtn.disabled = false;
+                generateBtn.classList.remove('bg-slate-500', 'cursor-not-allowed');
+                generateBtn.classList.add('bg-blue-700', 'hover:bg-blue-800');
+                btnIcon.innerHTML = '✨';
+                btnText.innerText = '重新啟動顧問分析';
+            }
+        });
+
+        // ================= TOOLBOX FUNCTIONS =================
+        async function generateTool(toolType) {
+            const apiKeyInput = document.getElementById('api-key');
+            const apiKey = apiKeyInput.value.trim();
+            const toolContainer = document.getElementById('tool-output-container');
+            const toolContent = document.getElementById('tool-output-content');
+            const toolLoader = document.getElementById('tool-loader');
+            const toolTitle = document.getElementById('tool-output-title');
+
+            if (!apiKey) {
+                alert('請確認 API Key 是否正確。');
+                return;
+            }
+            if (!lastUserPrompt) {
+                alert('請先執行上方的「顧問分析」以產生基礎資料。');
+                return;
+            }
+
+            // Show container and loader
+            toolContainer.classList.remove('hidden');
+            toolLoader.classList.remove('hidden');
+            toolContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            let specificPrompt = "";
+            let titleText = "";
+
+            // Context: We use the existing user data stored in lastUserPrompt
+            const baseContext = "基於以下的使用者商業情境資料（請嚴格遵守使用者限制）：\n" + lastUserPrompt + "\n\n";
+
+            switch(toolType) {
+                case 'swot':
+                    titleText = "SWOT 策略分析";
+                    specificPrompt = baseContext + `
+任務：請為這位使用者生成一份專業的 SWOT 分析表 (Markdown Table 格式)。
+要求：
+1. 嚴格根據上述資料分析，絕不幻想不存在的資源。
+2. 包含 Strengths (優勢), Weaknesses (劣勢), Opportunities (機會), Threats (威脅)。
+3. 在表格下方，提供 3 個基於 SWOT 的「策略行動建議」。
+`;
+                    break;
+                
+                case 'twos':
+                    titleText = "TWOS (TOWS) 策略矩陣";
+                    specificPrompt = baseContext + `
+任務：請基於 SWOT 分析，進一步發展為「TWOS (TOWS) 策略矩陣」。
+請建立一個清晰的列表或表格，詳細規劃以下四種策略：
+1. 【SO 策略 (最大化-最大化)】：如何利用內部優勢 (Strengths) 來抓住外部機會 (Opportunities)？(追擊策略)
+2. 【WO 策略 (最小化-最大化)】：如何利用外部機會 (Opportunities) 來改善內部劣勢 (Weaknesses)？(轉型/借力策略)
+3. 【ST 策略 (最大化-最小化)】：如何利用內部優勢 (Strengths) 來抵禦或避開外部威脅 (Threats)？(防禦策略)
+4. 【WT 策略 (最小化-最小化)】：如何最小化內部劣勢 (Weaknesses) 並避免外部威脅 (Threats)？(止損/生存策略)
+
+請針對使用者的具體情況提供具體、可執行的建議，而非泛泛之談。確保建議符合使用者的資金與時間限制。
+`;
+                    break;
+            }
+
+            toolTitle.innerText = titleText;
+
+            try {
+                const resultText = await callGeminiAPI(apiKey, specificPrompt);
+                toolContent.innerHTML = marked.parse(resultText);
+            } catch (error) {
+                toolContent.innerHTML = `<p class="text-red-500">生成失敗：${error.message}</p>`;
+            } finally {
+                toolLoader.classList.add('hidden');
+            }
+        }
+
+        // ================= WORD EXPORT FUNCTION =================
+        function exportDoc() {
+            // Get Main Content
+            const mainContent = document.getElementById('output-content').innerHTML;
+            
+            // Get Tool Content (if generated and visible)
+            const toolContainer = document.getElementById('tool-output-container');
+            const toolContent = document.getElementById('tool-output-content').innerHTML;
+            const toolTitle = document.getElementById('tool-output-title').innerText;
+            
+            let combinedContent = `
+                <h1 style="font-size: 24px; color: #1e293b; border-bottom: 2px solid #2563eb; padding-bottom: 10px;">商業模式顧問診斷報告</h1>
+                ${mainContent}
+            `;
+
+            // Append tool content if it's not hidden
+            if (!toolContainer.classList.contains('hidden') && toolContent.trim() !== "") {
+                combinedContent += `
+                    <br><hr><br>
+                    <h2 style="font-size: 20px; color: #334155; background-color: #f1f5f9; padding: 10px;">${toolTitle}</h2>
+                    ${toolContent}
+                `;
+            }
+
+            // Add basic styling for Word
+            const header = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' 
+                      xmlns:w='urn:schemas-microsoft-com:office:word' 
+                      xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset='utf-8'>
+                    <style>
+                        body { font-family: 'Calibri', 'Microsoft JhengHei', sans-serif; font-size: 11pt; line-height: 1.5; }
+                        h1 { font-size: 18pt; color: #2e74b5; font-weight: bold; }
+                        h2 { font-size: 14pt; color: #2e74b5; font-weight: bold; margin-top: 20px; }
+                        h3 { font-size: 12pt; color: #1f4d78; font-weight: bold; }
+                        table { border-collapse: collapse; width: 100%; margin-bottom: 20px; }
+                        td, th { border: 1px solid #8EAADB; padding: 8px; }
+                        th { background-color: #D9E1F2; }
+                        .bmc-grid { display: block; }
+                        .bmc-box { border: 1px solid #999; padding: 10px; margin-bottom: 10px; background: #fff; }
+                        .bmc-box strong { color: #0056b3; display: block; border-bottom: 1px solid #ddd; margin-bottom: 5px; }
+                    </style>
+                </head>
+                <body>
+            `;
+            const footer = "</body></html>";
+            const sourceHTML = header + combinedContent + footer;
+
+            // Create Blob and Download
+            const blob = new Blob(['\ufeff', sourceHTML], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            
+            const timestamp = new Date().toISOString().slice(0,10);
+            link.href = url;
+            link.download = `Tony_Consultant_Report_${timestamp}.doc`;
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
